@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en" data-preview="local">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dengê Me · Local speech test</title>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: Inter, system-ui, sans-serif;
+    color: #152b24;
+    background: #f5f3e9;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 42rem; margin: auto; padding: clamp(1.25rem, 5vw, 3rem); }
+  header { display: flex; align-items: center; gap: .65rem; font-weight: 750; }
+  .mark { color: #d1f4ba; background: #15392f; border-radius: 100%; padding: .35rem .6rem; }
+  h1 { font-size: clamp(2rem, 7vw, 3.25rem); letter-spacing: -.06em; line-height: 1.04; margin: 2rem 0 .6rem; }
+  p { color: #51665d; line-height: 1.55; margin: 0 0 1.25rem; }
+  form { background: #fffefa; border: 1px solid #dbe0d2; border-radius: 1.4rem; padding: clamp(1rem, 4vw, 1.5rem); }
+  label { display: inline-block; font-weight: 700; margin-bottom: .5rem; }
+  textarea {
+    width: 100%; margin: 0; padding: .8rem; resize: vertical; min-height: 7rem;
+    font: 1.15rem/1.65 system-ui, sans-serif; color: inherit;
+    background: #faf9f1; border: 1px solid #cad4c8; border-radius: .85rem;
+  }
+  .examples { display: flex; flex-wrap: wrap; gap: .5rem; margin: .7rem 0 1.1rem; }
+  #inline-expressions .examples { margin-bottom: .35rem; }
+  #inline-expressions p { font-size: .9rem; margin-bottom: 1.1rem; }
+  .controls { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+  .field { flex: 1 1 9.5rem; }
+  .reference { margin-top: 1rem; }
+  .reference textarea { min-height: 5rem; }
+  .reference p { font-size: .9rem; margin: 0 0 .55rem; }
+  .recording { margin-bottom: 1rem; }
+  .recording input { display: block; width: 100%; font: inherit; }
+  .recording button { margin-top: .5rem; }
+  .actions { display: flex; margin-top: 1rem; }
+  select {
+    width: 100%; min-height: 2.65rem; padding: .35rem .55rem; font: inherit;
+    color: inherit; background: #faf9f1; border: 1px solid #cad4c8; border-radius: .65rem;
+  }
+  button {
+    font: inherit; font-weight: 650; cursor: pointer; min-height: 2.65rem;
+    padding: .5rem .85rem; border-radius: 2rem; border: 1px solid #cad4c8;
+    background: #edf3e7; color: #15392f;
+  }
+  button:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid #2f765d; outline-offset: 3px; }
+  button[type="submit"] { background: #15392f; color: white; border: 0; min-width: 10rem; }
+  button:disabled { opacity: .62; cursor: wait; }
+  .result { margin-top: 1rem; }
+  #status, #asr-status { margin: .75rem 0 0; min-height: 1.5rem; font-size: .92rem; }
+  #status[data-error="true"], #asr-status[data-error="true"] { color: #a72b22; }
+  #asr { margin-top: 2rem; }
+  #asr h2 { margin: 0 0 .75rem; font-size: 1.35rem; }
+  #asr-audio { display: block; width: 100%; font: inherit; }
+  #asr-result { background: #faf9f1; padding: .75rem; border-radius: .65rem; margin: .5rem 0 0; }
+  audio { width: 100%; }
+  .note { font-size: .9rem; margin: 1rem 0 0; }
+  .note a { color: #285c47; }
+  footer { margin-top: 1.25rem; }
+  footer p { margin: 0; }
+  [data-preview="public"] .local-only,
+  [data-preview="local"] .public-only { display: none; }
+</style>
+<main>
+  <header>
+    <span class="mark" aria-hidden="true">◖))</span> Dengê Me
+  </header>
+  <h1>Test Kurdish speech</h1>
+  <p id="intro">Enter Kurdish in Arabic script and listen to the voice generated on this Mac.</p>
+  <form id="speech">
+    <label for="text">Text to read aloud</label>
+    <textarea id="text" lang="ku-Arab" dir="rtl" maxlength="320" required>سلاڤ! تو چەوای؟ ئەز باشم.</textarea>
+    <div id="example-phrases" class="examples local-only" aria-label="Example phrases">
+      <button type="button" data-text="سلاڤ! تو چەوای؟ ئەز باشم.">Hello</button>
+      <button type="button" data-text="بخێر بێی! تو چا دڤێت یان قاوە؟">At a café</button>
+      <button type="button" data-text="سلاڤ! ئەڤ سێڤە ب چەندە؟">At the market</button>
+      <button type="button" data-text="سلاڤ. سێڤ. سەر. سوپاس.">Check س pronunciation</button>
+      <button type="button" data-text="هو. د. ئەز د مالێ دا مە.">Check short words</button>
+      <button type="button" data-text="ئەز ژ دهوکێ مە.">Check دهوکێ</button>
+      <button type="button" data-text="سلاڤ، تو چەوای؟ ئەز باشم. سوپاس!">Check punctuation pauses</button>
+    </div>
+    <div id="inline-expressions" class="local-only" hidden>
+      <div class="examples" role="group" aria-label="Insert an expression at the cursor">
+        <button type="button" data-marker="&lt;laugh&gt;">Laugh</button>
+        <button type="button" data-marker="&lt;chuckle&gt;">Small laugh</button>
+        <button type="button" data-marker="&lt;cough&gt;">Cough</button>
+        <button type="button" data-marker="&lt;breath&gt;">Breath</button>
+      </div>
+      <p>Place a marker between words or sentences to add a short recorded sound.</p>
+    </div>
+    <div class="controls">
+      <div class="field">
+        <label for="engine">Speech engine</label>
+        <select id="engine">
+          <option value="meta">Engine 1 (Good)</option>
+          <option value="omni-badini" selected>Engine 2 (Best)</option>
+          <option value="omni" class="local-only">Voice design preview</option>
+        </select>
+      </div>
+      <div class="field" id="voice-field">
+        <label for="voice">Voice</label>
+        <select id="voice">
+          <option value="ai-female">AI voice · Female</option>
+          <option value="ai-male">AI voice · Male</option>
+          <option value="custom" class="local-only">My own voice</option>
+        </select>
+      </div>
+    </div>
+    <div class="reference local-only" id="reference-field" hidden>
+      <div class="recording" id="recording-field" hidden>
+        <label for="reference-audio">Reference recording (optional)</label>
+        <p id="recording-help">Choose a PCM WAV up to 20 seconds and 5 MiB, or use your saved recording. The voice and expression come from the recording you use.</p>
+        <input id="reference-audio" type="file" accept=".wav,audio/wav,audio/x-wav" aria-describedby="recording-help">
+        <button id="clear-recording" type="button" hidden>Use saved recording</button>
+      </div>
+      <label for="reference-text" id="reference-label">Reference transcript (optional)</label>
+      <p id="reference-help">Enter the exact words from your saved recording. Leave this blank to hear OmniVoice’s default voice.</p>
+      <p id="private-reference-help" hidden>Enter the exact words spoken in the selected or saved recording. Your recording stays on this Mac.</p>
+      <textarea id="reference-text" lang="ku-Arab" dir="rtl" maxlength="500" autocomplete="off" spellcheck="false" aria-describedby="reference-help"></textarea>
+    </div>
+    <div class="actions">
+      <button id="generate" type="submit">Generate speech</button>
+    </div>
+    <div class="result" id="result" hidden>
+      <audio id="audio" controls preload="metadata" aria-label="Generated Kurdish speech"></audio>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+  </form>
+  <p class="note local-only" id="meta-note">The female-style preview adjusts the pitch and resonance of the local Northern Kurdish voice. <a href="https://huggingface.co/facebook/mms-tts-kmr-script_arabic">Model details</a></p>
+  <section class="local-only" id="asr" aria-labelledby="asr-title">
+    <h2 id="asr-title">Test Badini speech recognition</h2>
+    <form id="asr-form">
+      <label for="asr-audio">Audio file</label>
+      <input id="asr-audio" type="file" accept="audio/*,.wav,.m4a,.mp3,.ogg,.webm" aria-describedby="asr-help" required>
+      <p id="asr-help" class="note">Choose a recording of Badini speech between 0.25 and 30 seconds.</p>
+      <div class="actions"><button id="asr-submit" type="submit">Transcribe</button></div>
+      <p id="asr-status" role="status"></p>
+      <p id="asr-result" lang="ku-Arab" dir="rtl" aria-live="polite" hidden></p>
+    </form>
+  </section>
+  <footer class="note public-only">
+    <p>Developed by Taha Sardar using AI</p>
+    <p><a href="https://www.instagram.com/taha._.sardar/" aria-label="Instagram taha._.sardar">taha._.sardar</a></p>
+  </footer>
+</main>
+<script>
+  const publicPreview = document.documentElement.dataset.preview === 'public';
+  if (publicPreview && location.pathname === '/' && ['127.0.0.1', 'localhost'].includes(location.hostname)) {
+    const openAsrTools = () => {
+      if (location.hash === '#asr') location.replace('/tools#asr');
+    };
+    window.addEventListener('hashchange', openAsrTools);
+    openAsrTools();
+  }
+  const form = document.querySelector('#speech');
+  const text = document.querySelector('#text');
+  const engine = document.querySelector('#engine');
+  const inlineExpressions = document.querySelector('#inline-expressions');
+  const voice = document.querySelector('#voice');
+  const voiceField = document.querySelector('#voice-field');
+  const customVoice = voice.querySelector('[value="custom"]');
+  const recordingField = document.querySelector('#recording-field');
+  const referenceAudio = document.querySelector('#reference-audio');
+  const clearRecording = document.querySelector('#clear-recording');
+  const referenceField = document.querySelector('#reference-field');
+  const referenceLabel = document.querySelector('#reference-label');
+  const referenceText = document.querySelector('#reference-text');
+  const referenceHelp = document.querySelector('#reference-help');
+  const privateReferenceHelp = document.querySelector('#private-reference-help');
+  const metaNote = document.querySelector('#meta-note');
+  const button = document.querySelector('#generate');
+  const audio = document.querySelector('#audio');
+  const result = document.querySelector('#result');
+  const status = document.querySelector('#status');
+  const maxReferenceBytes = 5 * 1024 * 1024;
+  let clipUrl;
+
+  if (publicPreview) {
+    document.title = 'Dengê Me · Badini text to speech';
+    document.querySelector('h1').textContent = 'Badini text to speech';
+    document.querySelector('#intro').textContent = 'Enter Badini Kurdish in Arabic script, then choose a speech engine and voice.';
+    document.querySelector('#example-phrases').remove();
+    inlineExpressions.remove();
+    engine.querySelector('[value="omni"]').remove();
+    metaNote.remove();
+    document.querySelector('#asr').remove();
+    customVoice.remove();
+    referenceField.remove();
+  }
+
+  const markers = document.querySelectorAll('#inline-expressions [data-marker]');
+  for (const example of document.querySelectorAll('[data-text]')) {
+    example.addEventListener('click', () => { text.value = example.dataset.text; });
+  }
+
+  for (const marker of markers) {
+    marker.addEventListener('click', () => {
+      const position = text.selectionStart;
+      const before = text.value.slice(0, position);
+      const after = text.value.slice(position);
+      const leadingSpace = before && !/\s$/u.test(before) ? ' ' : '';
+      const trailingSpace = after && !/^[\s،؛؟.!?,]/u.test(after) ? ' ' : '';
+      const insertion = `${leadingSpace}${marker.dataset.marker}${trailingSpace}`;
+      text.focus();
+      if (text.value.length + insertion.length > text.maxLength) {
+        status.dataset.error = 'true';
+        status.textContent = 'Shorten the text to fit the expression.';
+        return;
+      }
+      text.setRangeText(insertion, position, position, 'end');
+      resetOutput();
+    });
+  }
+
+  function syncEngine() {
+    const usesMeta = engine.value === 'meta';
+    const usesBadini = engine.value === 'omni-badini';
+    const allowsPrivate = !publicPreview && usesBadini;
+    customVoice.hidden = customVoice.disabled = !allowsPrivate;
+    if (!allowsPrivate && voice.value === 'custom') voice.value = 'ai-female';
+    const usesPrivate = allowsPrivate && voice.value === 'custom';
+    inlineExpressions.hidden = usesMeta;
+    voiceField.hidden = !usesMeta && !usesBadini;
+    referenceField.hidden = engine.value !== 'omni' && !usesPrivate;
+    recordingField.hidden = !usesPrivate;
+    referenceLabel.textContent = usesPrivate ? 'Reference transcript' : 'Reference transcript (optional)';
+    referenceHelp.hidden = usesPrivate;
+    privateReferenceHelp.hidden = !usesPrivate;
+    referenceText.required = usesPrivate;
+    referenceText.setAttribute('aria-describedby', usesPrivate ? 'private-reference-help' : 'reference-help');
+    metaNote.hidden = !usesMeta;
+  }
+
+  function clearClip() {
+    if (!clipUrl) return;
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+    URL.revokeObjectURL(clipUrl);
+    clipUrl = undefined;
+    result.hidden = true;
+  }
+
+  function resetOutput() {
+    clearClip();
+    status.textContent = '';
+  }
+
+  for (const select of [engine, voice]) {
+    select.addEventListener('change', () => {
+      syncEngine();
+      resetOutput();
+    });
+  }
+  referenceAudio.addEventListener('change', () => {
+    clearRecording.hidden = !referenceAudio.files.length;
+    resetOutput();
+  });
+  clearRecording.addEventListener('click', () => {
+    referenceAudio.value = '';
+    clearRecording.hidden = true;
+    referenceAudio.focus();
+    resetOutput();
+  });
+  syncEngine();
+
+  function readReferenceWav(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',', 2)[1]);
+      reader.onerror = () => reject(new Error('The reference recording could not be read.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (button.disabled) return;
+    if (!text.value.trim()) {
+      text.focus();
+      status.textContent = 'Enter some text first.';
+      return;
+    }
+
+    const payload = {text: text.value.trim(), engine: engine.value};
+    const transcript = referenceText.value.trim();
+    let recording;
+    if (payload.engine === 'meta' || payload.engine === 'omni-badini') {
+      payload.voice = voice.value;
+      if (payload.voice === 'custom') {
+        if (!transcript) {
+          referenceText.focus();
+          status.dataset.error = 'true';
+          status.textContent = 'Enter the exact words from your reference recording.';
+          return;
+        }
+        recording = referenceAudio.files[0];
+        if (recording && (recording.size === 0 || recording.size > maxReferenceBytes)) {
+          referenceAudio.focus();
+          status.dataset.error = 'true';
+          status.textContent = 'Choose a WAV recording up to 5 MiB.';
+          return;
+        }
+        payload.referenceText = transcript;
+      }
+    } else if (transcript) {
+      payload.referenceText = transcript;
+    }
+
+    const inputs = [button, engine, voice, referenceAudio, clearRecording, ...markers];
+    for (const input of inputs) input.disabled = true;
+    clearClip();
+    status.dataset.error = 'false';
+    status.textContent = 'Generating speech…';
+    try {
+      if (recording) payload.referenceWav = await readReferenceWav(recording);
+      const response = await fetch('/speech', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) {
+        const problem = await response.json().catch(() => ({}));
+        throw new Error(problem.error || 'Speech generation failed.');
+      }
+      const clip = await response.blob();
+      clipUrl = URL.createObjectURL(clip);
+      audio.src = clipUrl;
+      result.hidden = false;
+      status.textContent = 'Audio is ready. Press play to listen.';
+    } catch (error) {
+      status.dataset.error = 'true';
+      status.textContent = error.message;
+    } finally {
+      for (const input of inputs) input.disabled = false;
+    }
+  });
+
+  if (!publicPreview) {
+    const asrForm = document.querySelector('#asr-form');
+    const asrAudio = document.querySelector('#asr-audio');
+    const asrButton = document.querySelector('#asr-submit');
+    const asrStatus = document.querySelector('#asr-status');
+    const asrResult = document.querySelector('#asr-result');
+    const sampleRate = 16000;
+
+    async function pcm16FromFile(file) {
+      const OfflineContext = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      if (!OfflineContext) throw new Error('This browser cannot prepare audio recordings.');
+      let decoded;
+      try {
+        decoded = await new OfflineContext(1, 1, sampleRate).decodeAudioData(await file.arrayBuffer());
+      } catch {
+        throw new Error('Could not decode this audio file.');
+      }
+      if (decoded.length < sampleRate / 4 || decoded.length > sampleRate * 30) {
+        throw new Error('Choose a recording between 0.25 and 30 seconds.');
+      }
+      const context = new OfflineContext(1, decoded.length, sampleRate);
+      const source = context.createBufferSource();
+      source.buffer = decoded;
+      source.connect(context.destination);
+      source.start();
+      const mono = (await context.startRendering()).getChannelData(0);
+      const pcm = new DataView(new ArrayBuffer(mono.length * 2));
+      for (let i = 0; i < mono.length; i++) {
+        const sample = Math.max(-1, Math.min(1, mono[i]));
+        pcm.setInt16(i * 2, Math.round(sample * (sample < 0 ? 32768 : 32767)), true);
+      }
+      return pcm.buffer;
+    }
+
+    function clearTranscription() {
+      asrStatus.textContent = '';
+      asrStatus.dataset.error = 'false';
+      asrResult.textContent = '';
+      asrResult.hidden = true;
+    }
+
+    asrAudio.addEventListener('change', clearTranscription);
+    asrForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const file = asrAudio.files[0];
+      if (!file || asrButton.disabled) return;
+      clearTranscription();
+      asrAudio.disabled = asrButton.disabled = true;
+      asrStatus.textContent = 'Preparing audio…';
+      try {
+        const pcm = await pcm16FromFile(file);
+        asrStatus.textContent = 'Transcribing…';
+        const response = await fetch('/transcribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'audio/pcm; rate=16000; channels=1' },
+          body: pcm,
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || typeof payload.text !== 'string') {
+          throw new Error(payload.error || 'Transcription failed.');
+        }
+        asrResult.textContent = payload.text;
+        asrResult.hidden = !payload.text;
+        asrStatus.textContent = payload.text ? 'Transcription ready.' : 'No speech recognized.';
+      } catch (error) {
+        asrStatus.dataset.error = 'true';
+        asrStatus.textContent = error.message;
+      } finally {
+        asrAudio.disabled = asrButton.disabled = false;
+      }
+    });
+  }
+</script>

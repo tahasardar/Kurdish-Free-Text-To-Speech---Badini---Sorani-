@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dengê Me · Compare MMS voices</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, system-ui, sans-serif;
+      color: #152b24;
+      background: #f5f3e9;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 42rem; margin: auto; padding: clamp(1.25rem, 5vw, 3rem); }
+    header { display: flex; align-items: center; gap: .65rem; font-weight: 750; }
+    .mark { color: #d1f4ba; background: #15392f; border-radius: 100%; padding: .35rem .6rem; }
+    h1 { font-size: clamp(2rem, 7vw, 3.25rem); letter-spacing: -.06em; line-height: 1.04; margin: 2rem 0 .6rem; }
+    p { color: #51665d; line-height: 1.55; margin: 0 0 1.25rem; }
+    form, article { background: #fffefa; border: 1px solid #dbe0d2; }
+    form { border-radius: 1.4rem; padding: clamp(1rem, 4vw, 1.5rem); }
+    label { display: block; font-weight: 700; margin-bottom: .5rem; }
+    textarea {
+      display: block; width: 100%; padding: .8rem; resize: vertical; min-height: 6rem;
+      font: 1.15rem/1.65 system-ui, sans-serif; color: inherit;
+      background: #faf9f1; border: 1px solid #cad4c8; border-radius: .85rem;
+    }
+    button {
+      font: inherit; font-weight: 650; cursor: pointer; min-height: 2.65rem;
+      padding: .45rem .85rem; border-radius: 2rem; border: 1px solid #cad4c8;
+      background: #edf3e7; color: #15392f;
+    }
+    button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid #2f765d; outline-offset: 3px; }
+    button:disabled { opacity: .62; cursor: wait; }
+    button[type="submit"] { background: #15392f; color: #fff; border: 0; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; margin-top: 1rem; }
+    .volume-option { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.65rem; margin: 0; font-size: .92rem; }
+    .volume-option input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: #15392f; }
+    .voices { display: grid; gap: .65rem; margin-top: 1rem; }
+    article { min-width: 0; border-radius: 1rem; padding: .85rem 1rem; }
+    .voice-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .45rem .85rem; }
+    h2 { margin: 0; font-size: 1.05rem; }
+    .voice-note { margin: .1rem 0 0; font-size: .82rem; }
+    .status { font-size: .9rem; margin: .5rem 0 0; }
+    .status:empty { margin: 0; }
+    .status[data-error="true"] { color: #a72b22; }
+    audio { display: block; width: 100%; margin-top: .55rem; }
+    audio[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><span class="mark" aria-hidden="true">◖))</span> Dengê Me</header>
+    <h1>Compare MMS voices</h1>
+    <p>Enter Badini Kurdish in Arabic script and hear the same text read by each voice on this Mac.</p>
+    <form id="speech">
+      <label for="text">Text to read aloud</label>
+      <textarea id="text" lang="ku-Arab" dir="rtl" maxlength="320" required>سلاڤ! ئەز ژ دهوکێ مە. تو چەوای؟</textarea>
+      <div class="actions">
+        <button type="submit">Generate all voices</button>
+        <label class="volume-option"><input type="checkbox" id="match-volume" checked> Match playback volume</label>
+      </div>
+    </form>
+    <section class="voices" aria-label="Voice comparison">
+      <article data-voice="arabic">
+        <div class="voice-head">
+          <div>
+            <h2>Arabic script</h2>
+            <p class="voice-note">Current voice</p>
+          </div>
+          <button type="button" aria-label="Generate Arabic script voice">Generate</button>
+        </div>
+        <p class="status" role="status"></p>
+        <audio aria-label="Play Arabic script voice" controls preload="metadata" hidden></audio>
+      </article>
+      <article data-voice="latin">
+        <div class="voice-head">
+          <h2>Latin script</h2>
+          <button type="button" aria-label="Generate Latin script voice">Generate</button>
+        </div>
+        <p class="status" role="status"></p>
+        <audio aria-label="Play Latin script voice" controls preload="metadata" hidden></audio>
+      </article>
+      <article data-voice="cyrillic">
+        <div class="voice-head">
+          <h2>Cyrillic script</h2>
+          <button type="button" aria-label="Generate Cyrillic script voice">Generate</button>
+        </div>
+        <p class="status" role="status"></p>
+        <audio aria-label="Play Cyrillic script voice" controls preload="metadata" hidden></audio>
+      </article>
+    </section>
+  </main>
+  <script>
+    const form = document.querySelector('#speech');
+    const input = document.querySelector('#text');
+    const matchVolume = document.querySelector('#match-volume');
+    const generateAll = form.querySelector('button');
+    const voices = Array.from(document.querySelectorAll('[data-voice]'), card => ({
+      id: card.dataset.voice,
+      button: card.querySelector('button'),
+      status: card.querySelector('.status'),
+      audio: card.querySelector('audio'),
+      url: null,
+    }));
+
+    function clearVoice(voice) {
+      if (voice.url) {
+        voice.audio.pause();
+        voice.audio.removeAttribute('src');
+        voice.audio.load();
+        URL.revokeObjectURL(voice.url);
+        voice.url = null;
+      }
+      voice.audio.hidden = true;
+      voice.status.textContent = '';
+      delete voice.status.dataset.error;
+    }
+
+    async function generate(voice, text, normalize) {
+      voice.status.textContent = 'Generating…';
+      try {
+        const response = await fetch('/speech', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({text, voice: voice.id, normalize}),
+        });
+        if (!response.ok) {
+          const body = await response.json().catch(() => ({}));
+          throw new Error(body.error || 'The voice could not generate this text.');
+        }
+        const clip = await response.blob();
+        if (!clip.size) throw new Error('The voice returned an empty audio clip.');
+        voice.url = URL.createObjectURL(clip);
+        voice.audio.src = voice.url;
+        voice.audio.hidden = false;
+        voice.status.textContent = 'Ready to play';
+      } catch (error) {
+        voice.status.dataset.error = 'true';
+        voice.status.textContent = error.message;
+      }
+    }
+
+    async function compare(selection) {
+      if (generateAll.disabled) return;
+      const text = input.value.trim();
+      input.setCustomValidity(text ? '' : 'Enter some Badini text.');
+      if (!form.reportValidity()) return;
+
+      const normalize = matchVolume.checked;
+      input.readOnly = true;
+      generateAll.disabled = true;
+      matchVolume.disabled = true;
+      for (const voice of voices) voice.button.disabled = true;
+      try {
+        for (const voice of selection) {
+          clearVoice(voice);
+          voice.status.textContent = 'Queued';
+        }
+        for (const voice of selection) await generate(voice, text, normalize);
+      } finally {
+        input.readOnly = false;
+        generateAll.disabled = false;
+        matchVolume.disabled = false;
+        for (const voice of voices) voice.button.disabled = false;
+      }
+    }
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      void compare(voices);
+    });
+    for (const voice of voices) {
+      voice.button.addEventListener('click', () => { void compare([voice]); });
+    }
+    input.addEventListener('input', () => {
+      input.setCustomValidity('');
+      for (const voice of voices) clearVoice(voice);
+    });
+    matchVolume.addEventListener('change', () => {
+      for (const voice of voices) clearVoice(voice);
+    });
+  </script>
+</body>
+</html>

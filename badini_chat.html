@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dengê Me · Badini chat</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, system-ui, sans-serif;
+      color: #152b24;
+      background: #f5f3e9;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 46rem; margin: auto; padding: clamp(1.25rem, 5vw, 3rem); }
+    header { display: flex; align-items: center; gap: .65rem; font-weight: 750; }
+    .mark { color: #d1f4ba; background: #15392f; border-radius: 100%; padding: .35rem .6rem; }
+    h1 { font-size: clamp(2.4rem, 8vw, 3.8rem); letter-spacing: -.063em; line-height: 1; margin: 1.9rem 0 .6rem; }
+    p { margin: 0; }
+    .intro { color: #51665d; margin-bottom: 1.5rem; line-height: 1.55; }
+    .chat { background: #fffefa; border: 1px solid #dbe0d2; border-radius: 1.4rem; }
+    .chat-header, .composer { padding: .85rem clamp(.9rem, 3vw, 1.3rem); }
+    .chat-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem;
+      border-bottom: 1px solid #e4e6dc;
+    }
+    .model-state { display: flex; align-items: center; gap: .55rem; color: #51665d; font-size: .87rem; }
+    .model-state::before { content: ''; width: .55rem; height: .55rem; border-radius: 50%; background: #9a6c34; }
+    .model-state[data-state="ready"]::before { background: #2f765d; }
+    .model-state[data-state="error"]::before { background: #a72b22; }
+    .history {
+      min-height: clamp(12rem, 30vh, 19rem); max-height: 48vh; overflow: auto;
+      padding: clamp(.9rem, 3vw, 1.3rem);
+    }
+    .empty { padding: .55rem 0; color: #51665d; }
+    .examples { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+    button {
+      font: inherit; font-size: .88rem; font-weight: 650; cursor: pointer; min-height: 2.65rem;
+      padding: .45rem .85rem; border-radius: 2rem; border: 1px solid #cad4c8;
+      background: #edf3e7; color: #15392f;
+    }
+    button:hover:not(:disabled) { background: #e1edde; }
+    button:focus-visible, textarea:focus-visible, .history:focus-visible {
+      outline: 2px solid #2f765d; outline-offset: -2px;
+    }
+    button:disabled { opacity: .56; cursor: default; }
+    .reset { padding: .35rem .65rem; min-height: 2.2rem; background: #fffefa; }
+    ol { display: grid; gap: .85rem; margin: 0; padding: 0; list-style: none; }
+    .message { max-width: min(100%, 32rem); justify-self: start; }
+    .message[data-role="user"] { justify-self: end; }
+    .author { margin: 0 .2rem .25rem; color: #51665d; font-size: .76rem; font-weight: 650; }
+    .message[data-role="user"] .author { text-align: right; }
+    .bubble {
+      padding: .52rem .85rem; border: 1px solid #e2e4d9; border-radius: .95rem;
+      background: #f5f3e9; font: 1.13rem/1.7 system-ui, sans-serif;
+      white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext;
+    }
+    .message[data-role="user"] .bubble { border-color: #d2e2d3; background: #e9f2e7; }
+    .composer { border-top: 1px solid #e4e6dc; }
+    form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; align-items: end; }
+    textarea {
+      display: block; width: 100%; min-height: 3.4rem; padding: .6rem .75rem; resize: vertical;
+      font: 1.12rem/1.55 system-ui, sans-serif; color: inherit;
+      background: #faf9f1; border: 1px solid #cad4c8; border-radius: .85rem;
+    }
+    button[type="submit"] { min-width: 4.6rem; background: #15392f; color: white; border-color: #15392f; }
+    button[type="submit"]:hover:not(:disabled) { background: #235343; }
+    .status { color: #51665d; font-size: .88rem; line-height: 1.45; }
+    .composer .status { margin-bottom: .55rem; }
+    .composer .status:empty { margin-bottom: 0; }
+    .connection-error { padding: .7rem 1rem; background: #fff4ec; border-bottom: 1px solid #e4e6dc; }
+    .status[data-error="true"] { color: #a72b22; overflow-wrap: anywhere; }
+    .visually-hidden {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><span class="mark" aria-hidden="true">◖))</span> Dengê Me</header>
+    <h1>Badini chat</h1>
+    <p class="intro">Try Badini Chat 1.1B in Arabic-script Badini on this Mac.</p>
+    <section class="chat" aria-label="Local chat">
+      <div class="chat-header">
+        <p class="model-state" id="model-state" role="status">Loading model…</p>
+        <button class="reset" type="button" id="reset" disabled>New chat</button>
+      </div>
+      <p class="connection-error status" id="connection-error" data-error="true" role="status" hidden></p>
+      <div class="history" id="history" aria-label="Chat history" tabindex="0">
+        <div class="empty" id="empty">
+          <p>Choose a prompt or write your own.</p>
+          <div class="examples" aria-label="Example prompts">
+            <button type="button" data-prompt="سلاڤ، ناڤێ من ئارامە. ئەز ل دهۆکێ مە. تو چەوای؟">Introduce yourself</button>
+            <button type="button" data-prompt="من چا دڤێت. تە چا هەیە؟">At a café</button>
+            <button type="button" data-prompt="دشێی چیرۆکەکا کورت ب بادینی بۆ من بێژی؟">Tell a story</button>
+          </div>
+        </div>
+        <ol id="messages" aria-live="polite" aria-relevant="additions"></ol>
+      </div>
+      <div class="composer">
+        <p class="status" id="chat-status" role="status"></p>
+        <form id="chat-form">
+          <label class="visually-hidden" for="message">Message in Badini</label>
+          <textarea id="message" rows="1" dir="rtl" lang="ku-Arab" maxlength="600" required placeholder="پەیاما خۆ بنڤیسە…"></textarea>
+          <button type="submit" id="send" disabled>Send</button>
+        </form>
+      </div>
+    </section>
+  </main>
+  <script>
+    const modelState = document.querySelector('#model-state');
+    const connectionError = document.querySelector('#connection-error');
+    const reset = document.querySelector('#reset');
+    const empty = document.querySelector('#empty');
+    const historyPane = document.querySelector('#history');
+    const list = document.querySelector('#messages');
+    const chatStatus = document.querySelector('#chat-status');
+    const form = document.querySelector('#chat-form');
+    const input = document.querySelector('#message');
+    const send = document.querySelector('#send');
+    const conversation = [];
+    let ready = false;
+    let generating = false;
+
+    function updateControls() {
+      send.disabled = !ready || generating || !input.value.trim();
+      reset.disabled = generating || !conversation.length;
+      input.readOnly = generating;
+      empty.hidden = !!conversation.length;
+    }
+
+    function setChatStatus(message, isError = false) {
+      chatStatus.textContent = message;
+      chatStatus.dataset.error = isError;
+    }
+
+    async function checkModel() {
+      let state;
+      let detail = '';
+      try {
+        const response = await fetch('/health', {cache: 'no-store'});
+        state = await response.json();
+        if (!['loading', 'ready', 'error'].includes(state.status)) throw new Error('Unexpected model state.');
+        if (state.status === 'error') detail = state.error || 'The local model could not load.';
+      } catch {
+        state = {status: 'error'};
+        detail = 'Waiting for the local chat server to respond.';
+      }
+      ready = state.status === 'ready';
+      modelState.dataset.state = state.status;
+      const labels = {loading: 'Loading model…', ready: 'Model ready', error: 'Model unavailable'};
+      modelState.textContent = labels[state.status];
+      connectionError.textContent = detail;
+      connectionError.hidden = !detail;
+      updateControls();
+      if (!ready) setTimeout(checkModel, 2000);
+    }
+
+    function addMessage({role, content}) {
+      const entry = document.createElement('li');
+      entry.className = 'message';
+      entry.dataset.role = role;
+      const author = document.createElement('p');
+      author.className = 'author';
+      author.textContent = role === 'user' ? 'You' : 'Badini Chat';
+      const bubble = document.createElement('p');
+      bubble.className = 'bubble';
+      bubble.dir = 'auto';
+      bubble.textContent = content;
+      entry.append(author, bubble);
+      list.append(entry);
+      historyPane.scrollTop = historyPane.scrollHeight;
+      return entry;
+    }
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const content = input.value.trim();
+      if (!ready || generating || !content) return;
+
+      generating = true;
+      const message = {role: 'user', content};
+      conversation.push(message);
+      input.value = '';
+      updateControls();
+      const entry = addMessage(message);
+      setChatStatus('Thinking…');
+
+      try {
+        const response = await fetch('/chat', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({messages: conversation.slice(-13)}),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'The local model could not reply.');
+        if (typeof data.reply !== 'string' || !data.reply.trim()) throw new Error('The model returned an empty reply.');
+        const reply = {role: 'assistant', content: data.reply};
+        conversation.push(reply);
+        addMessage(reply);
+        const timing = Number.isFinite(data.elapsed_seconds) ? `Reply generated in ${data.elapsed_seconds.toFixed(1)} s` : '';
+        setChatStatus(timing);
+      } catch (error) {
+        conversation.pop();
+        entry.remove();
+        input.value = content;
+        setChatStatus(error.message, true);
+      } finally {
+        generating = false;
+        updateControls();
+      }
+    });
+
+    for (const example of document.querySelectorAll('[data-prompt]')) {
+      example.addEventListener('click', () => {
+        input.value = example.dataset.prompt;
+        input.focus();
+        updateControls();
+      });
+    }
+    input.addEventListener('input', updateControls);
+    input.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+      event.preventDefault();
+      if (!send.disabled) form.requestSubmit();
+    });
+    reset.addEventListener('click', () => {
+      conversation.length = 0;
+      list.replaceChildren();
+      input.value = '';
+      setChatStatus('');
+      updateControls();
+      input.focus();
+    });
+    void checkModel();
+  </script>
+</body>
+</html>

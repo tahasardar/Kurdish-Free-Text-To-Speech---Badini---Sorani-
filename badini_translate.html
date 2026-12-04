@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dengê Me · Badini translator</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, system-ui, sans-serif;
+      color: #152b24;
+      background: #f5f3e9;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 56rem; margin: auto; padding: clamp(1.25rem, 5vw, 3rem); }
+    header { display: flex; align-items: center; gap: .65rem; font-weight: 750; }
+    .mark { color: #d1f4ba; background: #15392f; border-radius: 100%; padding: .35rem .6rem; }
+    h1 { font-size: clamp(2.4rem, 8vw, 3.8rem); letter-spacing: -.063em; line-height: 1; margin: 1.9rem 0 .6rem; }
+    p { margin: 0; }
+    .intro { color: #51665d; margin-bottom: 1.5rem; line-height: 1.55; }
+    .translator { background: #fffefa; border: 1px solid #dbe0d2; border-radius: 1.4rem; }
+    .toolbar, .content { padding: 1rem clamp(.85rem, 3vw, 1.3rem); }
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem;
+      border-bottom: 1px solid #e4e6dc;
+    }
+    .model-state { display: flex; align-items: center; gap: .55rem; color: #51665d; font-size: .87rem; }
+    .model-state::before { content: ''; width: .55rem; height: .55rem; border-radius: 50%; background: #9a6c34; }
+    .model-state[data-state="ready"]::before { background: #2f765d; }
+    .model-state[data-state="error"]::before { background: #a72b22; }
+    .directions, .examples { display: flex; flex-wrap: wrap; gap: .4rem; }
+    .content { display: grid; gap: 1rem; }
+    .panes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+    .pane { display: grid; align-content: start; gap: .45rem; min-width: 0; }
+    label, .result-label { font-size: .9rem; font-weight: 720; }
+    textarea, output {
+      display: block; width: 100%; min-height: 9rem; padding: .7rem .85rem;
+      border: 1px solid #cad4c8; border-radius: .85rem; color: inherit;
+      background: #faf9f1; font: 1.12rem/1.65 system-ui, sans-serif;
+    }
+    textarea { resize: vertical; }
+    output { background: #edf3e7; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .count { text-align: right; font-variant-numeric: tabular-nums; font-size: .77rem; color: #51665d; }
+    .actions { display: flex; justify-content: space-between; align-items: center; gap: .65rem; }
+    button {
+      font: inherit; font-size: .88rem; font-weight: 650; cursor: pointer; min-height: 2.45rem;
+      padding: .45rem .8rem; border-radius: 2rem; border: 1px solid #cad4c8;
+      background: #edf3e7; color: #15392f;
+    }
+    button:hover:not(:disabled) { background: #e1edde; }
+    button:focus-visible, textarea:focus-visible { outline: 2px solid #2f765d; outline-offset: 2px; }
+    button:disabled { opacity: .56; cursor: default; }
+    button[type="submit"], button[aria-pressed="true"] { background: #15392f; color: #fff; border-color: #15392f; }
+    button[type="submit"]:hover:not(:disabled), button[aria-pressed="true"]:hover:not(:disabled) { background: #235343; }
+    button[type="submit"] { padding-inline: 1.1rem; }
+    .status { color: #51665d; font-size: .88rem; line-height: 1.45; overflow-wrap: anywhere; }
+    .status[data-error="true"], .count[data-error="true"] { color: #a72b22; }
+    .load-error { padding: .7rem 1rem; background: #fff4ec; border-bottom: 1px solid #e4e6dc; }
+    @media (max-width: 37rem) {
+      .panes { grid-template-columns: 1fr; }
+      textarea, output { min-height: 6rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header><span class="mark" aria-hidden="true">◖))</span> Dengê Me</header>
+    <h1>Badini translator</h1>
+    <p class="intro">Translate between Arabic-script Badini and English on this Mac.</p>
+    <section class="translator" aria-label="Local translator">
+      <div class="toolbar">
+        <div class="directions" aria-label="Translation direction" role="group">
+          <button type="button" data-direction="badini-to-english" aria-pressed="true">Badini → English</button>
+          <button type="button" data-direction="english-to-badini" aria-pressed="false">English → Badini</button>
+        </div>
+        <p class="model-state" id="model-state" role="status">Loading model…</p>
+      </div>
+      <p class="load-error status" id="load-error" role="status" data-error="true" hidden></p>
+      <form class="content" id="translation-form">
+        <div class="panes">
+          <div class="pane">
+            <label id="source-label" for="source">Badini</label>
+            <textarea id="source" lang="kmr-Arab" dir="rtl" placeholder="دەقێ خۆ بنڤیسە…" aria-describedby="count" required></textarea>
+            <p class="count" id="count">0 / 600</p>
+          </div>
+          <div class="pane">
+            <p class="result-label" id="result-label">English translation</p>
+            <output id="result" for="source" aria-labelledby="result-label" lang="en" dir="ltr"></output>
+          </div>
+        </div>
+        <div class="examples" role="group" aria-label="Example phrases">
+          <button type="button" data-example="3">Hello</button>
+          <button type="button" data-example="0">From home</button>
+          <button type="button" data-example="1">At a café</button>
+          <button type="button" data-example="2">From Duhok</button>
+        </div>
+        <div class="actions">
+          <p class="status" id="translation-status" role="status"></p>
+          <button id="translate" type="submit" disabled>Translate</button>
+        </div>
+      </form>
+    </section>
+  </main>
+  <script>
+    const maxLength = 600;
+    const directions = {
+      'badini-to-english': {
+        source: 'Badini', target: 'English', sourceLang: 'kmr-Arab',
+        placeholder: 'دەقێ خۆ بنڤیسە…', examples: ['ئەز ژ مالێ هاتم.', 'من چا دڤێت. تە چا هەیە؟', 'ئەز ژ دهوکێ مە.', 'سلاڤ، برا!'],
+      },
+      'english-to-badini': {
+        source: 'English', target: 'Badini', sourceLang: 'en',
+        placeholder: 'Enter text…', examples: ['I came from home.', 'I want tea. Do you have any?', 'I am from Duhok.', 'Hi man'],
+      },
+    };
+    const directionButtons = [...document.querySelectorAll('[data-direction]')];
+    const exampleButtons = [...document.querySelectorAll('[data-example]')];
+    const form = document.querySelector('#translation-form');
+    const source = document.querySelector('#source');
+    const sourceLabel = document.querySelector('#source-label');
+    const result = document.querySelector('#result');
+    const resultLabel = document.querySelector('#result-label');
+    const count = document.querySelector('#count');
+    const translate = document.querySelector('#translate');
+    const translationStatus = document.querySelector('#translation-status');
+    const modelState = document.querySelector('#model-state');
+    const loadError = document.querySelector('#load-error');
+    const drafts = {};
+    let direction = 'badini-to-english';
+    let ready = false;
+    let translating = false;
+    let checkingModel = false;
+
+    function updateControls() {
+      const length = [...source.value].length;
+      count.textContent = `${length} / ${maxLength}`;
+      count.dataset.error = String(length > maxLength);
+      translate.disabled = !ready || translating || length > maxLength || !source.value.trim();
+      source.readOnly = translating;
+      for (const button of [...directionButtons, ...exampleButtons]) button.disabled = translating;
+    }
+
+    function setStatus(message, error = false) {
+      translationStatus.textContent = message;
+      translationStatus.dataset.error = String(error);
+    }
+
+    function setResultLabel(quality) {
+      if (direction === 'badini-to-english') {
+        resultLabel.textContent = 'English translation';
+        result.lang = 'en';
+        return '';
+      }
+      if (quality === 'phrase') {
+        resultLabel.textContent = 'Badini translation';
+        result.lang = 'kmr-Arab';
+        return '';
+      }
+      resultLabel.textContent = quality ? 'Kurdish model output' : 'Kurdish translation';
+      result.lang = 'ku-Arab';
+      if (quality === 'sorani') return 'This reply contains Sorani wording.';
+      return quality ? 'Check that the translation is Badini.' : '';
+    }
+
+    function clearTranslation() {
+      result.value = '';
+      setResultLabel();
+      setStatus('');
+      updateControls();
+    }
+
+    async function checkModel() {
+      if (checkingModel) return;
+      checkingModel = true;
+      let state;
+      let detail = '';
+      try {
+        const response = await fetch('/health', { cache: 'no-store' });
+        state = await response.json();
+        if (!['loading', 'ready', 'error'].includes(state.status)) throw new Error('Unexpected model state.');
+        if (state.status === 'error') detail = state.error || 'The local model could not load.';
+      } catch {
+        state = { status: 'error' };
+        detail = 'Waiting for the local translation server.';
+      }
+      ready = state.status === 'ready';
+      modelState.dataset.state = state.status;
+      modelState.textContent = { loading: 'Loading model…', ready: 'Model ready', error: 'Model unavailable' }[state.status];
+      loadError.textContent = detail;
+      loadError.hidden = !detail;
+      checkingModel = false;
+      updateControls();
+      if (!ready) setTimeout(checkModel, 2000);
+    }
+
+    for (const button of directionButtons) {
+      button.addEventListener('click', () => {
+        const next = button.dataset.direction;
+        if (next === direction) return;
+        drafts[direction] = source.value;
+        direction = next;
+        const language = directions[next];
+        for (const choice of directionButtons) choice.setAttribute('aria-pressed', String(choice === button));
+        sourceLabel.textContent = language.source;
+        source.lang = language.sourceLang;
+        source.dir = language.source === 'Badini' ? 'rtl' : 'ltr';
+        source.placeholder = language.placeholder;
+        source.value = drafts[next] || '';
+        result.dir = language.target === 'Badini' ? 'rtl' : 'ltr';
+        clearTranslation();
+      });
+    }
+
+    for (const button of exampleButtons) {
+      button.addEventListener('click', () => {
+        source.value = directions[direction].examples[Number(button.dataset.example)];
+        clearTranslation();
+        source.focus();
+      });
+    }
+    source.addEventListener('input', clearTranslation);
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (translate.disabled) return;
+      translating = true;
+      result.value = '';
+      setResultLabel();
+      setStatus('Translating…');
+      updateControls();
+      try {
+        const response = await fetch('/translate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: source.value.trim(), direction }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'The local model could not translate this text.');
+        if (typeof data.translation !== 'string' || !data.translation.trim()) {
+          throw new Error('The model returned an empty translation.');
+        }
+        const dialectStatus = setResultLabel(data.quality || 'review');
+        result.value = data.translation;
+        const timing = Number.isFinite(data.elapsed_seconds) ? `Translation generated in ${data.elapsed_seconds.toFixed(1)} s` : '';
+        setStatus([dialectStatus, timing].filter(Boolean).join(' '));
+      } catch (error) {
+        setStatus(error.message || 'The local server could not translate this text.', true);
+        void checkModel();
+      } finally {
+        translating = false;
+        updateControls();
+      }
+    });
+    void checkModel();
+  </script>
+</body>
+</html>
